@@ -1,0 +1,73 @@
+--- a/src/rq2/dyadic_algorithms.py	2026-11-28 01:54:04.000000000 -0500
++++ b/src/rq2/dyadic_algorithms.py	2026-12-03 11:47:34.792083728 -0500
+@@ -14,6 +14,7 @@
+ Edge attributes: "num" = number of dyadic conversations on the edge,
+                  "len" = total length (comments) of those conversations.
+ """
++from __future__ import annotations  # lets the file run on Python 3.13 and older too
+ 
+ import argparse
+ import json
+@@ -203,9 +204,13 @@
+     # Largest connected component; map back to original node names.
+     lcc = max(nx.connected_components(G), key=len)
+     H = G.subgraph(lcc).copy()
++    # NetworkX reads the weight as a DISTANCE. "num" is a strength (more conversations = closer),
++    # so turn it into a distance first: two users with many conversations are 1/num apart.
++    for _, _, d in H.edges(data=True):
++        d["dist"] = 1.0 / int(d["num"])
+     if H.number_of_nodes() <= sample_sources:
+-        return nx.betweenness_centrality(H, weight="num", seed=seed)
+-    return nx.betweenness_centrality(H, k=sample_sources, weight="num", seed=seed)
++        return nx.betweenness_centrality(H, weight="dist", seed=seed)
++    return nx.betweenness_centrality(H, k=sample_sources, weight="dist", seed=seed)
+ 
+ 
+ def random_sets(G: nx.Graph, k: int, seeds: Sequence[int]) -> List[List[str]]:
+--- a/src/rq2/dyadic_effects.py	2026-11-29 06:28:54.000000000 -0500
++++ b/src/rq2/dyadic_effects.py	2026-12-03 11:49:16.409508248 -0500
+@@ -9,6 +9,7 @@
+ Then calculate dyadic number and average length
+ Finally, perform the same computations but for the maximum and average metrics
+ """
++from __future__ import annotations  # lets the file run on Python 3.13 and older too
+ 
+ import argparse
+ import os
+@@ -125,7 +126,8 @@
+     dyadic_graph: nx.Graph,
+     percent_grid: Sequence[float] = tuple(range(1, 11)),
+     outdir: str = "deliberation_results",
+-    verbose: bool = True
++    verbose: bool = True,
++    subreddit: str = "",
+ ) -> Curve:
+     """Compute top k%, plot effects of k on dyadic measures, return deliberation curve"""
+     import heapq
+@@ -162,7 +164,7 @@
+ 
+         plot, deb_num = find_measures(discussion_graph, S)
+         print(deb_num)
+-        plot_dyadic_measures(plot, os.path.basename(outdir).split("_")[0], os.path.join(outdir, f"k{percent}.pdf"))
++        plot_dyadic_measures(plot, subreddit, os.path.join(outdir, f"k{percent}.pdf"))   # was the outdir name -> "r/deliberation"
+         curve.k.append(percent)
+         curve.deliberation.append(deb_num / posts)
+ 
+@@ -288,7 +290,7 @@
+     if G2.number_of_nodes() == 0:
+         print("  empty graph, skipping")
+     else:
+-        curve = run_experiment(G1, G2, tuple(range(1, args.percentage+1)), args.outdir)
++        curve = run_experiment(G1, G2, tuple(range(1, args.percentage+1)), args.outdir, subreddit=sub)
+         all_rows.append(curve_to_dataframe(curve, sub))
+ 
+     if not all_rows:
+@@ -297,7 +299,7 @@
+ 
+     df = pd.concat(all_rows, ignore_index=True)
+     df.to_csv(os.path.join(args.outdir, f"{sub}_deliberation_curve.csv"), index=False)
+-    print(f"\nWrote {os.path.join(args.outdir, f"{sub}_deliberation_curve.csv")} ({len(df)} rows)")
++    print(f"\nWrote {os.path.join(args.outdir, f'{sub}_deliberation_curve.csv')} ({len(df)} rows)")
+ 
+     plot_deliberation(curve, sub, os.path.join(args.outdir, f"deliberation_{sub}.pdf"), args.percentage+1)
+ 

@@ -1,0 +1,16 @@
+subreddit,k_percent,k_users,overlap_degree_pct,overlap_pagerank_pct,overlap_betweenness_pct
+toronto,1,161,83.2,77.6,67.7
+toronto,5,805,84.1,78.3,69.8
+toronto,10,1610,79.9,74.4,71.4
+canada,1,536,81.7,71.8,59.0
+canada,5,2681,80.9,76.2,71.3
+canada,10,5361,77.4,73.8,70.2
+soccer,1,953,82.3,71.4,63.2
+soccer,5,4765,84.9,77.4,76.1
+soccer,10,9530,83.6,78.0,74.2
+gaming,1,3254,55.9,36.8,48.8
+gaming,5,16268,61.8,49.5,55.2
+gaming,10,32535,63.0,54.1,57.3
+funny,1,3566,52.3,30.5,45.0
+funny,5,17830,57.6,41.5,50.9
+funny,10,35660,59.0,47.8,54.0

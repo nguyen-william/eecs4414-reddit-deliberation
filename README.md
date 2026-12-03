@@ -47,14 +47,18 @@ for `<sub>` in `toronto`, `canada`, `soccer`, `gaming`, `funny`.
 | Report result | Command | Output | Owner |
 |---|---|---|---|
 | Data cleaning (ConvoKit → `data/*.csv`) | *to be added* | `data/` | Beyza |
-| Table 1 — reply-tree depth and width | *to be added* | | Beyza |
+| Table 1 — reply-tree depth and width | *to be added* (r/funny row: `python3 analysis/tree_stats.py data/funny_2017_final.csv`) | | Beyza |
 | Subreddit ranking (Gao P10) | *to be added*, uses `src/metrics.py` | | William |
 | Table 2 — actor-layer properties (RQ1) | `python3 -m scripts.run_network --data data` | `results/rq1_network.csv` | Omid |
 | Figure 2 — degree distribution (RQ1) | same command | `results/fig2_degree_ccdf.pdf` | Omid |
 | RQ2 baselines (degree, PageRank, betweenness) | same command | `results/baselines/<sub>_<method>.csv` | Omid |
-| Figure 3 — removal curves (RQ2) | *to be added* | `results/fig3_*.pdf` | Jason |
-| Table 4 — % destroyed at k = 1, 5, 10% (RQ2) | *to be added* | | Jason |
-| Runtime table (RQ2) | *to be added* | | Jason |
+| Dyad graph $D$ (RQ2) | `cd data && python3 ../src/rq2/dyadic.py --csv <sub>_2017_final.csv` | `data/<sub>_2017_dyadic_final.txt` | Jason |
+| RQ2 removal runs (greedy + CELF and 5 baselines) | `python3 src/rq2/dyadic_algorithms.py --edgelists data/<sub>_2017_dyadic_final.txt --outdir results/rq2/<sub> --betweenness-sources 10` (r/gaming: add `--percentage 40`) | `results/rq2/<sub>/` | Jason |
+| P10 before/after removal (RQ2) | `python3 src/rq2/dyadic_effects.py --csv data/<sub>_2017_final.csv --outdir results/deliberation/<sub>` | `results/deliberation/<sub>/` | Jason |
+| Tables 4–7 and Figure 5 (RQ2) | `python3 analysis/make_report_tables.py` | `results/report/tables/`, `results/report/figures/` | Jason / Omid |
+| Table 8 — greedy vs. actor-layer overlap | `python3 analysis/rq2_overlap.py` | `results/report/rq2_overlap_greedy_vs_actor_layer.csv` | Omid |
+| Figure 2 — P10 scatter (r/toronto) | `python3 analysis/make_p10_scatter.py` | `results/report/figures/fig6_p10_scatter.pdf` | Omid |
+| Betweenness weight check | `python3 analysis/compare_betweenness.py data/toronto_2017_dyadic_final.txt 10` | printed | Omid |
 
 Quick check on one subreddit (prints basic counts in seconds):
 `python3 -m scripts.run_actor_layer data/toronto_2017_final.csv r/toronto`
@@ -75,6 +79,17 @@ everything saved.
 | `scripts/run_actor_layer.py` | Quick check of one subreddit's actor layer |
 | `tests/test_actor_layer.py` | Unit tests on a hand-built thread with a known answer, plus checks of the sampling and σ |
 | `docs/network.md` | Details of the actor-layer method, sampling rules and every output column |
+| `src/rq2/dyadic.py` | Builds the reply trees and the dyad graph $D$ (edge weight `num` = number of maximal dyadic conversations, `len` = their total length) |
+| `src/rq2/dyadic_algorithms.py` | Greedy + CELF and the baselines on $D$ (dyadic score, degree, PageRank, sampled betweenness, random over 11 seeds); removal curves and runtimes |
+| `src/rq2/dyadic_effects.py` | Removes greedy's top k% from the reply trees and recomputes dyad counts, average length and the deliberative share P10 |
+| `analysis/` | Scripts that turn the RQ2 outputs into the report's tables and figures, plus the r/funny Table 1 stats and the betweenness check |
+| `docs/rq2_fixes.diff` | What was changed in Jason's RQ2 code (see below) |
+
+Changes to the RQ2 code after the runs in `results/rq2/` (shown in `docs/rq2_fixes.diff`):
+betweenness now uses `1/num` as the distance (NetworkX reads the weight as a distance, so before, pairs with more
+conversations counted as farther apart; on r/toronto and r/funny this changes the results by at most 3.3 points), the
+`k*.pdf` titles now show the subreddit instead of "r/deliberation", and both files run on Python 3.13
+(`from __future__ import annotations`). The CSVs in `results/rq2/` were made before the betweenness change.
 
 Note: `src/metrics.py` expects ConvoKit column names. With the cleaned files, rename first:
 `comment_id → utterance_id`, `parent_id → reply_to`, `thread_id → conversation_id`, and add a `subreddit` column.
